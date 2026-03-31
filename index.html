@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Restaurant Roulette</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-strong: #edf2fb;
+      --text: #1d2330;
+      --muted: #5d6b86;
+      --accent: #4f7cff;
+      --accent-strong: #3c64d4;
+      --danger: #e5594f;
+      --shadow: 0 18px 48px rgba(31, 45, 71, 0.08);
+      --radius: 24px;
+      --radius-sm: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: radial-gradient(circle at top, rgba(79, 124, 255, 0.16), transparent 36%),
+        linear-gradient(180deg, #f7f9ff 0%, #f3f5fb 100%);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      padding: 24px 16px 32px;
+    }
+
+    .app-shell {
+      width: min(100%, 520px);
+      display: grid;
+      gap: 20px;
+    }
+
+    header {
+      text-align: center;
+      padding: 20px 20px 16px;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,0.82);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: clamp(1.7rem, 3vw, 2.2rem);
+      letter-spacing: -0.03em;
+    }
+
+    header p {
+      margin: 12px auto 0;
+      max-width: 32rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .result-panel,
+    .control-panel {
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .result-panel {
+      display: grid;
+      gap: 12px;
+    }
+
+    .result-panel h2 {
+      margin: 0;
+      font-size: 1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--accent-strong);
+    }
+
+    .result-panel .result-text {
+      min-height: 72px;
+      display: grid;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .result-panel .result-text strong {
+      font-size: 1.05rem;
+    }
+
+    .result-panel .result-text p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .wheel-card {
+      position: relative;
+      background: var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px 18px 18px;
+      overflow: hidden;
+    }
+
+    .wheel-frame {
+      display: grid;
+      place-items: center;
+      min-height: 420px;
+      gap: 16px;
+    }
+
+    .wheel-area {
+      position: relative;
+      width: min(90vw, 400px);
+      max-width: 400px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle at center, #f8fbff 0%, #e8eefb 60%, #d7e0f5 100%);
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .pointer {
+      position: absolute;
+      left: 50%;
+      top: -12px;
+      transform: translateX(-50%);
+      width: 36px;
+      height: 44px;
+      pointer-events: none;
+      display: grid;
+      place-items: center;
+    }
+
+    .pointer::before {
+      content: '';
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 24px solid #3c64d4;
+      filter: drop-shadow(0 10px 12px rgba(60,100,212,0.18));
+    }
+
+    .wheel-message {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .button-row {
+      display: grid;
+      gap: 12px;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    .primary-button,
+    .secondary-button {
+      width: 100%;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 20px;
+      cursor: pointer;
+      transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .primary-button {
+      color: #fff;
+      background: linear-gradient(135deg, var(--accent), #3c64d4);
+      box-shadow: 0 18px 34px rgba(79,124,255,0.28);
+    }
+
+    .secondary-button {
+      background: #edf2fb;
+      color: var(--text);
+    }
+
+    .primary-button:disabled,
+    .secondary-button:disabled {
+      opacity: 0.56;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .primary-button:not(:disabled):active,
+    .secondary-button:not(:disabled):active {
+      transform: translateY(1px);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(16, 28, 62, 0.55);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      width: min(100%, 560px);
+      max-height: min(100vh - 32px, 92vh);
+      overflow: auto;
+      border-radius: 28px;
+      padding: 24px;
+      background: rgba(255,255,255,0.98);
+      box-shadow: var(--shadow);
+    }
+
+    .modal h3 {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+    }
+
+    .form-row {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    input,
+    textarea {
+      width: 100%;
+      border: 1px solid #dce3f1;
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: #f7f9ff;
+      color: var(--text);
+      resize: vertical;
+    }
+
+    textarea {
+      min-height: 100px;
+    }
+
+    .entry-list {
+      display: grid;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .entry-card {
+      display: grid;
+      gap: 10px;
+      padding: 14px 16px;
+      border-radius: 20px;
+      background: #f8faff;
+      border: 1px solid rgba(79,124,255,0.12);
+    }
+
+    .entry-card strong {
+      display: block;
+      font-size: 1rem;
+    }
+
+    .entry-card span {
+      color: var(--muted);
+      line-height: 1.5;
+      display: block;
+      white-space: pre-wrap;
+    }
+
+    .entry-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .entry-actions button {
+      flex: 1 1 130px;
+      min-width: 0;
+    }
+
+    .empty-state {
+      color: var(--muted);
+      font-size: 0.97rem;
+      text-align: center;
+      padding: 32px 16px;
+    }
+
+    .modal-footer {
+      display: grid;
+      gap: 10px;
+    }
+
+    .modal-close {
+      position: absolute;
+      right: 22px;
+      top: 22px;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 14px;
+      background: #f5f7ff;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    @media (min-width: 640px) {
+      .wheel-frame {
+        min-height: 460px;
+      }
+
+      .button-row {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app-shell">
+    <header>
+      <h1>Restaurant Roulette</h1>
+      <p>Discover your next meal by spinning the wheel. Add restaurants below, then press and hold to spin for a random selection.</p>
+    </header>
+
+    <section class="result-panel" aria-live="polite">
+      <h2>Result Panel</h2>
+      <div class="result-text" id="resultText">
+        <p>Spin to find your restaurant!</p>
+      </div>
+    </section>
+
+    <section class="wheel-card">
+      <div class="wheel-frame">
+        <div class="wheel-area" id="wheelArea">
+          <div class="pointer"></div>
+          <canvas id="wheelCanvas" width="400" height="400" aria-label="Restaurant roulette wheel"></canvas>
+          <div class="wheel-message" id="wheelMessage">Add your first restaurant to get started!</div>
+        </div>
+        <div class="button-row">
+          <button id="spinButton" class="primary-button" type="button" disabled>HOLD TO SPIN</button>
+          <button id="manageButton" class="secondary-button" type="button">Manage Restaurants</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="modalBackdrop" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button class="modal-close" id="closeModal" aria-label="Close modal">×</button>
+      <h3 id="modalTitle">Manage Restaurants</h3>
+      <div class="entry-list" id="entryList"></div>
+
+      <div class="form-row">
+        <label for="restaurantName">Name</label>
+        <input id="restaurantName" maxlength="60" placeholder="Restaurant name" required />
+      </div>
+      <div class="form-row">
+        <label for="restaurantAddress">Address</label>
+        <textarea id="restaurantAddress" maxlength="120" placeholder="Street address, city, phone, etc." required></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="saveEntryButton" class="primary-button" type="button">Save Restaurant</button>
+        <button id="cancelModalButton" class="secondary-button" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'restaurantRoulette_entries';
+    const colors = ['#4f7cff', '#ff7a59', '#f7c14b', '#5cb86f', '#7d5cff', '#ff6ec7', '#28c3d3', '#f27f2f'];
+    const canvas = document.getElementById('wheelCanvas');
+    const ctx = canvas.getContext('2d');
+    const wheelMessage = document.getElementById('wheelMessage');
+    const spinButton = document.getElementById('spinButton');
+    const manageButton = document.getElementById('manageButton');
+    const resultText = document.getElementById('resultText');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const closeModal = document.getElementById('closeModal');
+    const cancelModalButton = document.getElementById('cancelModalButton');
+    const entryList = document.getElementById('entryList');
+    const restaurantName = document.getElementById('restaurantName');
+    const restaurantAddress = document.getElementById('restaurantAddress');
+    const saveEntryButton = document.getElementById('saveEntryButton');
+
+    let entries = [];
+    let editingIndex = -1;
+    let hasSpun = false;
+    let spinning = false;
+    let holdActive = false;
+    let rotation = 0;
+    let velocity = 0;
+    let deceleration = 0;
+    let stopAngle = 0;
+    let lastTimestamp = 0;
+
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        entries = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(entries)) entries = [];
+      } catch (error) {
+        entries = [];
+      }
+    }
+
+    function saveEntries() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function updateSpinButton() {
+      spinButton.disabled = spinning || entries.length === 0;
+      spinButton.innerText = spinning ? 'SPINNING…' : 'HOLD TO SPIN';
+    }
+
+    function updateResultPanel(index) {
+      resultText.innerHTML = '';
+      if (index === null) {
+        const placeholder = document.createElement('p');
+        placeholder.textContent = 'Spin to find your restaurant!';
+        resultText.appendChild(placeholder);
+        return;
+      }
+
+      const entry = entries[index];
+      const title = document.createElement('strong');
+      title.textContent = `Result #${index + 1}: ${entry.name}`;
+      const details = document.createElement('p');
+      details.textContent = entry.address;
+      resultText.appendChild(title);
+      resultText.appendChild(details);
+    }
+
+    function renderEntryList() {
+      entryList.innerHTML = '';
+      if (entries.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = 'No restaurants yet. Add one to start spinning!';
+        entryList.appendChild(empty);
+        return;
+      }
+
+      entries.forEach((entry, idx) => {
+        const card = document.createElement('div');
+        card.className = 'entry-card';
+        card.innerHTML = `
+          <strong>#${idx + 1} – ${escapeHtml(entry.name)}</strong>
+          <span>${escapeHtml(entry.address)}</span>
+        `;
+        const actions = document.createElement('div');
+        actions.className = 'entry-actions';
+
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'secondary-button';
+        editButton.textContent = 'Edit';
+        editButton.addEventListener('click', () => startEditEntry(idx));
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'secondary-button';
+        deleteButton.style.background = '#ffe7e2';
+        deleteButton.style.color = '#9e2c1d';
+        deleteButton.textContent = 'Delete';
+        deleteButton.addEventListener('click', () => removeEntry(idx));
+
+        actions.append(editButton, deleteButton);
+        card.appendChild(actions);
+        entryList.appendChild(card);
+      });
+    }
+
+    function escapeHtml(value) {
+      return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function openModal() {
+      modalBackdrop.classList.add('active');
+      modalBackdrop.setAttribute('aria-hidden', 'false');
+      restaurantName.focus();
+      renderEntryList();
+    }
+
+    function closeModalPanel() {
+      modalBackdrop.classList.remove('active');
+      modalBackdrop.setAttribute('aria-hidden', 'true');
+      editingIndex = -1;
+      restaurantName.value = '';
+      restaurantAddress.value = '';
+    }
+
+    function startEditEntry(index) {
+      const entry = entries[index];
+      editingIndex = index;
+      restaurantName.value = entry.name;
+      restaurantAddress.value = entry.address;
+      restaurantName.focus();
+    }
+
+    function removeEntry(index) {
+      const removed = entries[index];
+      const confirmed = window.confirm(`Delete "${removed.name}" from the list?`);
+      if (!confirmed) return;
+      entries.splice(index, 1);
+      saveEntries();
+      renderEntryList();
+      renderWheel();
+      if (entries.length === 0) {
+        hasSpun = false;
+        updateResultPanel(null);
+      }
+      updateSpinButton();
+    }
+
+    function validateForm() {
+      const name = restaurantName.value.trim();
+      const address = restaurantAddress.value.trim();
+      if (!name || !address) {
+        window.alert('Both the restaurant name and address are required.');
+        return null;
+      }
+      if (name.length > 60 || address.length > 120) {
+        window.alert('Please keep name under 60 characters and address under 120 characters.');
+        return null;
+      }
+      return { name, address };
+    }
+
+    function saveEntry() {
+      const values = validateForm();
+      if (!values) return;
+
+      if (editingIndex >= 0 && editingIndex < entries.length) {
+        entries[editingIndex] = values;
+        editingIndex = -1;
+      } else {
+        entries.push(values);
+      }
+
+      saveEntries();
+      renderEntryList();
+      renderWheel();
+      updateSpinButton();
+      restaurantName.value = '';
+      restaurantAddress.value = '';
+      restaurantName.focus();
+    }
+
+    function resizeCanvas() {
+      const size = Math.min(window.innerWidth * 0.9, 400, document.getElementById('wheelArea').clientWidth);
+      const scale = window.devicePixelRatio || 1;
+      canvas.width = size * scale;
+      canvas.height = size * scale;
+      canvas.style.width = `${size}px`;
+      canvas.style.height = `${size}px`;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    }
+
+    function drawWheel() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      const radius = Math.min(width, height) / 2 - 8;
+      const cx = width / 2;
+      const cy = height / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(rotation);
+
+      const count = entries.length;
+      if (count === 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.32)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(79,124,255,0.18)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.restore();
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / count;
+      const startAngle = -Math.PI / 2;
+
+      for (let i = 0; i < count; i++) {
+        const from = startAngle + i * sliceAngle;
+        const to = from + sliceAngle;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, from, to);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const textAngle = from + sliceAngle / 2;
+        ctx.save();
+        ctx.rotate(textAngle);
+        ctx.translate(radius * 0.85, 0);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = '#fff';
+        ctx.font = '700 30px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(i + 1), 0, 0);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - 8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.24)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    function renderWheel() {
+      if (entries.length === 0) {
+        wheelMessage.textContent = 'Add your first restaurant to get started!';
+      } else {
+        wheelMessage.textContent = '';
+      }
+      drawWheel();
+    }
+
+    function getWinningIndex() {
+      const count = entries.length;
+      if (count === 0) return null;
+      const sliceAngle = (Math.PI * 2) / count;
+      const normalized = ((-rotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+      let index = Math.floor(normalized / sliceAngle);
+      index = ((index % count) + count) % count;
+      return index;
+    }
+
+    function setResult(index) {
+      hasSpun = true;
+      updateResultPanel(index);
+    }
+
+    function animate(timestamp) {
+      const delta = Math.min(40, timestamp - lastTimestamp);
+      lastTimestamp = timestamp;
+      const dt = delta / 1000;
+
+      if (holdActive) {
+        const maxVelocity = 12.0;
+        const acceleration = 10.0;
+        velocity = Math.min(maxVelocity, velocity + acceleration * dt);
+        rotation += velocity * dt;
+      } else if (spinning) {
+        rotation += velocity * dt;
+        velocity += deceleration * dt;
+        if (rotation >= stopAngle || velocity <= 0) {
+          spinning = false;
+          velocity = 0;
+          rotation = stopAngle;
+          const winner = getWinningIndex();
+          setResult(winner);
+          updateSpinButton();
+        }
+      }
+
+      rotation %= Math.PI * 2;
+      drawWheel();
+      if (holdActive || spinning) {
+        requestAnimationFrame(animate);
+      }
+    }
+
+    function startHold() {
+      if (entries.length === 0 || spinning) return;
+      holdActive = true;
+      velocity = Math.max(velocity, 0.8);
+      lastTimestamp = performance.now();
+      updateSpinButton();
+      updateResultPanel(null);
+      requestAnimationFrame(animate);
+    }
+
+    function endHold() {
+      if (!holdActive || spinning) return;
+      holdActive = false;
+      const count = entries.length;
+      if (count === 0) return;
+      spinning = true;
+      const minRotations = 3;
+      const extraRotation = Math.random() * Math.PI * 2;
+      const distance = minRotations * Math.PI * 2 + extraRotation;
+      const currentVelocity = Math.max(velocity, 1.8);
+      deceleration = -(currentVelocity * currentVelocity) / (2 * distance);
+      stopAngle = rotation + distance;
+      velocity = currentVelocity;
+      lastTimestamp = performance.now();
+      updateSpinButton();
+      requestAnimationFrame(animate);
+    }
+
+    spinButton.addEventListener('mousedown', (event) => {
+      event.preventDefault();
+      startHold();
+    });
+
+    spinButton.addEventListener('mouseup', () => endHold());
+    spinButton.addEventListener('mouseleave', () => {
+      if (holdActive) endHold();
+    });
+    spinButton.addEventListener('touchstart', (event) => {
+      event.preventDefault();
+      startHold();
+    }, { passive: false });
+    spinButton.addEventListener('touchend', () => endHold());
+    spinButton.addEventListener('touchcancel', () => endHold());
+
+    window.addEventListener('mouseup', () => endHold());
+    window.addEventListener('touchend', () => endHold());
+    window.addEventListener('touchcancel', () => endHold());
+
+    manageButton.addEventListener('click', openModal);
+    closeModal.addEventListener('click', closeModalPanel);
+    cancelModalButton.addEventListener('click', closeModalPanel);
+    modalBackdrop.addEventListener('click', (event) => {
+      if (event.target === modalBackdrop) closeModalPanel();
+    });
+    saveEntryButton.addEventListener('click', saveEntry);
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      renderWheel();
+    });
+
+    function initialize() {
+      loadEntries();
+      resizeCanvas();
+      updateSpinButton();
+      renderWheel();
+      updateResultPanel(null);
+    }
+
+    document.addEventListener('DOMContentLoaded', initialize);
+  </script>
+</body>
+</html>
