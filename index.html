@@ -399,6 +399,7 @@
 
   <script>
     const STORAGE_KEY = 'restaurantRoulette_entries';
+    const STORAGE_KEY_RECENT = 'restaurantRoulette_recentResults';
     const colors = ['#4f7cff', '#ff7a59', '#f7c14b', '#5cb86f', '#7d5cff', '#ff6ec7', '#28c3d3', '#f27f2f'];
     const canvas = document.getElementById('wheelCanvas');
     const ctx = canvas.getContext('2d');
@@ -415,6 +416,7 @@
     const saveEntryButton = document.getElementById('saveEntryButton');
 
     let entries = [];
+    let recentResults = [];
     let editingIndex = -1;
     let hasSpun = false;
     let spinning = false;
@@ -437,6 +439,20 @@
 
     function saveEntries() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    }
+
+    function loadRecent() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RECENT);
+        recentResults = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(recentResults)) recentResults = [];
+      } catch (error) {
+        recentResults = [];
+      }
+    }
+
+    function saveRecent() {
+      localStorage.setItem(STORAGE_KEY_RECENT, JSON.stringify(recentResults));
     }
 
     function updateSpinButton() {
@@ -539,7 +555,12 @@
       const confirmed = window.confirm(`Delete "${removed.name}" from the list?`);
       if (!confirmed) return;
       entries.splice(index, 1);
+      recentResults = recentResults.filter(i => i !== index).map(i => i > index ? i - 1 : i);
+      if (entries.length === 0) {
+        recentResults = [];
+      }
       saveEntries();
+      saveRecent();
       renderEntryList();
       renderWheel();
       if (entries.length === 0) {
@@ -680,6 +701,55 @@
       updateResultPanel(index);
     }
 
+    function handleSpinResult(index) {
+      if (recentResults.includes(index)) {
+        showRecentPrompt(index);
+      } else {
+        updateResultPanel(index);
+        addToRecent(index);
+      }
+      hasSpun = true;
+    }
+
+    function addToRecent(index) {
+      recentResults.unshift(index);
+      if (recentResults.length > 2) recentResults = recentResults.slice(0, 2);
+      saveRecent();
+    }
+
+    function showRecentPrompt(index) {
+      const entry = entries[index];
+      resultText.innerHTML = `
+        <p>You recently visited <strong>${escapeHtml(entry.name)}</strong>! Would you like to spin again?</p>
+        <p>Push and hold the button below to spin again.</p>
+        <div class="button-row">
+          <button id="keepResultBtn" class="primary-button" type="button">Keep This Result</button>
+        </div>
+      `;
+      document.getElementById('keepResultBtn').addEventListener('click', () => keepResult(index));
+    }
+
+    function spinAgain() {
+      if (entries.length === 0 || spinning) return;
+      spinning = true;
+      const minRotations = 3;
+      const extraRotation = Math.random() * Math.PI * 2;
+      const distance = minRotations * Math.PI * 2 + extraRotation;
+      const currentVelocity = 5;
+      deceleration = -(currentVelocity * currentVelocity) / (2 * distance);
+      stopAngle = rotation + distance;
+      velocity = currentVelocity;
+      lastTimestamp = performance.now();
+      updateSpinButton();
+      updateResultPanel(null);
+      requestAnimationFrame(animate);
+    }
+
+    function keepResult(index) {
+      updateResultPanel(index);
+      addToRecent(index);
+    }
+
     function animate(timestamp) {
       const delta = Math.min(40, timestamp - lastTimestamp);
       lastTimestamp = timestamp;
@@ -698,7 +768,7 @@
           velocity = 0;
           rotation = stopAngle;
           const winner = getWinningIndex();
-          setResult(winner);
+          handleSpinResult(winner);
           updateSpinButton();
         }
       }
@@ -772,6 +842,7 @@
 
     function initialize() {
       loadEntries();
+      loadRecent();
       resizeCanvas();
       updateSpinButton();
       renderWheel();
