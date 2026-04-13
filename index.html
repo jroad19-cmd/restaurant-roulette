@@ -33,18 +33,20 @@
       color: var(--text);
       display: flex;
       justify-content: center;
-      padding: 24px 16px 32px;
+      padding: 12px 8px 16px;
+      overflow-x: hidden;
     }
 
     .app-shell {
       width: min(100%, 520px);
       display: grid;
-      gap: 20px;
+      gap: 12px;
+      max-width: 100%;
     }
 
     header {
       text-align: center;
-      padding: 20px 20px 16px;
+      padding: 10px 12px 8px;
       border-radius: var(--radius);
       background: rgba(255,255,255,0.82);
       box-shadow: var(--shadow);
@@ -53,15 +55,16 @@
 
     header h1 {
       margin: 0;
-      font-size: clamp(1.7rem, 3vw, 2.2rem);
+      font-size: clamp(1.3rem, 3vw, 2.2rem);
       letter-spacing: -0.03em;
     }
 
     header p {
-      margin: 12px auto 0;
+      margin: 4px auto 0;
       max-width: 32rem;
       color: var(--muted);
-      line-height: 1.6;
+      line-height: 1.4;
+      font-size: 0.75rem;
     }
 
     .result-panel,
@@ -69,37 +72,38 @@
       background: var(--surface);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 20px;
+      padding: 10px 12px;
     }
 
     .result-panel {
       display: grid;
-      gap: 12px;
+      gap: 8px;
     }
 
     .result-panel h2 {
       margin: 0;
-      font-size: 1rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
       letter-spacing: 0.15em;
       color: var(--accent-strong);
     }
 
     .result-panel .result-text {
-      min-height: 72px;
+      min-height: 48px;
       display: grid;
-      gap: 6px;
+      gap: 4px;
       align-items: center;
     }
 
     .result-panel .result-text strong {
-      font-size: 1.05rem;
+      font-size: 0.95rem;
     }
 
     .result-panel .result-text p {
       margin: 0;
       color: var(--muted);
-      line-height: 1.5;
+      line-height: 1.4;
+      font-size: 0.85rem;
     }
 
     .wheel-card {
@@ -107,21 +111,27 @@
       background: var(--surface);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
-      padding: 24px 18px 18px;
+      padding: 12px 8px 8px;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-width: 0;
     }
 
     .wheel-frame {
       display: grid;
       place-items: center;
-      min-height: 420px;
-      gap: 16px;
+      min-height: 280px;
+      gap: 8px;
+      flex: 1;
+      width: 100%;
     }
 
     .wheel-area {
       position: relative;
-      width: min(90vw, 400px);
-      max-width: 400px;
+      width: min(calc(100vw - 32px), 320px);
+      height: min(calc(100vw - 32px), 320px);
       aspect-ratio: 1;
       border-radius: 50%;
       background: radial-gradient(circle at center, #f8fbff 0%, #e8eefb 60%, #d7e0f5 100%);
@@ -129,6 +139,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
+      max-width: 100%;
+      margin: 0 auto;
     }
 
     canvas {
@@ -173,7 +185,8 @@
 
     .button-row {
       display: grid;
-      gap: 12px;
+      gap: 8px;
+      width: 100%;
     }
 
     button,
@@ -187,9 +200,10 @@
       width: 100%;
       border: none;
       border-radius: 16px;
-      padding: 16px 20px;
+      padding: 12px 16px;
       cursor: pointer;
       transition: transform 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+      font-size: 0.9rem;
     }
 
     .primary-button {
@@ -337,11 +351,77 @@
     }
 
     @media (min-width: 640px) {
+      body {
+        padding: 24px 16px 32px;
+      }
+
+      .app-shell {
+        gap: 20px;
+      }
+
+      header {
+        padding: 20px 20px 16px;
+      }
+
+      header h1 {
+        font-size: clamp(1.7rem, 3vw, 2.2rem);
+      }
+
+      header p {
+        margin: 12px auto 0;
+        font-size: 1rem;
+        line-height: 1.6;
+      }
+
+      .result-panel,
+      .control-panel {
+        padding: 20px;
+      }
+
+      .result-panel {
+        gap: 12px;
+      }
+
+      .result-panel h2 {
+        font-size: 1rem;
+      }
+
+      .result-panel .result-text {
+        min-height: 72px;
+        gap: 6px;
+      }
+
+      .result-panel .result-text strong {
+        font-size: 1.05rem;
+      }
+
+      .result-panel .result-text p {
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+
+      .wheel-card {
+        padding: 24px 18px 18px;
+      }
+
       .wheel-frame {
-        min-height: 460px;
+        min-height: 420px;
+        gap: 16px;
+      }
+
+      .wheel-area {
+        width: min(90vw, 400px);
+        height: min(90vw, 400px);
+      }
+
+      .primary-button,
+      .secondary-button {
+        padding: 16px 20px;
+        font-size: 1rem;
       }
 
       .button-row {
+        gap: 12px;
         grid-template-columns: 1fr 1fr;
       }
     }
