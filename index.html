@@ -516,7 +516,7 @@
       try {
         audioContext = new (window.AudioContext || window.webkitAudioContext)();
         masterGain = audioContext.createGain();
-        masterGain.gain.value = 0.12;
+        masterGain.gain.value = 0.26;
         masterGain.connect(audioContext.destination);
       } catch (error) {
         audioContext = null;
@@ -529,13 +529,13 @@
       const osc = audioContext.createOscillator();
       const gain = audioContext.createGain();
       const frequency = 900 + Math.min(1000, speed * 80) + (finalClick ? 120 : 0);
-      const volume = 0.08 + Math.min(0.06, speed * 0.004);
+      const volume = 0.14 + Math.min(0.07, speed * 0.005);
 
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(frequency, now);
       gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.linearRampToValueAtTime(volume, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
 
       osc.connect(gain);
       gain.connect(masterGain);
